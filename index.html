@@ -54,27 +54,29 @@ for (let y = 0; y < ROWS; y++) {
   }
 }
 
+// arvores
 const trees = [];
-// cinco matas isoladas: cada uma e um bloco retangular proprio, com uma unica especie
+// cinco matas isoladas, uma em cada canto e uma no meio, bem espacadas
 const BIOMAS = [
-  { x0:0.06, x1:0.26, y0:0.10, y1:0.30, tipo:'folhosa',   p0:0.9, p1:1.5 },
-  { x0:0.72, x1:0.94, y0:0.08, y1:0.30, tipo:'pinheiro',  p0:1.2, p1:2.4 },
-  { x0:0.06, x1:0.28, y0:0.70, y1:0.92, tipo:'arbusto',   p0:0.6, p1:1.1 },
-  { x0:0.70, x1:0.94, y0:0.68, y1:0.92, tipo:'frondosa',  p0:1.5, p1:2.6 },
-  { x0:0.42, x1:0.58, y0:0.44, y1:0.56, tipo:'retorcida', p0:1.0, p1:1.6 }
+  { x0:0.04, x1:0.16, y0:0.06, y1:0.18, tipo:'folhosa',   p0:0.9, p1:1.5 },
+  { x0:0.84, x1:0.96, y0:0.06, y1:0.18, tipo:'pinheiro',  p0:1.2, p1:2.4 },
+  { x0:0.04, x1:0.16, y0:0.82, y1:0.94, tipo:'arbusto',   p0:0.6, p1:1.1 },
+  { x0:0.84, x1:0.96, y0:0.82, y1:0.94, tipo:'frondosa',  p0:1.5, p1:2.6 },
+  { x0:0.44, x1:0.56, y0:0.44, y1:0.56, tipo:'retorcida', p0:1.0, p1:1.6 }
 ];
 for (const b of BIOMAS){
   const px0 = b.x0*WORLD_W, px1 = b.x1*WORLD_W;
   const py0 = b.y0*WORLD_H, py1 = b.y1*WORLD_H;
-  const quantos = Math.round((px1-px0)*(py1-py0)/2100);
+  const quantos = Math.round((px1-px0)*(py1-py0)/4200);
   for (let i=0;i<quantos;i++){
+    const tipo = b.tipo;
     const esc = b.p0 + rnd()*(b.p1-b.p0);
     trees.push({
       x: px0 + rnd()*(px1-px0),
       y: py0 + rnd()*(py1-py0),
       r: 7 + esc*4,
       s: esc,
-      tipo: b.tipo,
+      tipo,
       tom: Math.floor(rnd()*3)
     });
   }
