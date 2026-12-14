@@ -137,6 +137,18 @@ function blocked(x, y){
   return false;
 }
 
+// os aldeoes tambem barram a passagem
+function personBlocked(x, y, except){
+  for (const h of people){
+    if (h === except) continue;
+    const r = h.type === 'child' ? 11 : 14;
+    if (Math.hypot(h.x-x, (h.y-y)*1.4) < r) return true;
+  }
+  return false;
+}
+
+function solid(x, y){ return blocked(x,y) || personBlocked(x,y); }
+
 function update(dt){
   let dx = 0, dy = 0;
   if (keys.w || keys.ArrowUp) dy -= 1;
@@ -153,8 +165,8 @@ function update(dt){
     const len = Math.hypot(dx, dy);
     const nx = player.x + dx/len * player.speed * dt;
     const ny = player.y + dy/len * player.speed * dt;
-    if (!blocked(nx, player.y)) player.x = nx;
-    if (!blocked(player.x, ny)) player.y = ny;
+    if (!solid(nx, player.y)) player.x = nx;
+    if (!solid(player.x, ny)) player.y = ny;
     player.step += player.speed * dt * 0.3;
     if (Math.abs(dx) > Math.abs(dy) || (dx && dy && Math.abs(dx) === Math.abs(dy) && dx)) player.dir = dx < 0 ? 'left' : 'right';
     else player.dir = dy < 0 ? 'up' : 'down';
@@ -212,6 +224,7 @@ for (const [type,sp] of Object.entries(SPECIES)) for (let i=0;i<sp.n;i++){
   let x,y,tries=0;
   do { x=40+rnd()*(WORLD_W-80); y=60+rnd()*(WORLD_H-100); tries++; }
   while ((blocked(x,y) || Math.hypot(x-WORLD_W/2,y-WORLD_H/2)<150) && tries<50);
+  if (personBlocked(x,y)) { x += 40; y += 40; }
   animals.push({type,x,y,speed:sp.speed,flee:sp.flee,face:1,vx:0,vy:0,timer:rnd()*3,step:rnd()*10,moving:false,fleeing:false});
 }
 
@@ -232,7 +245,7 @@ function updateAnimals(dt){
     if (!a.moving) continue;
     const nx = a.x + a.vx*dt, ny = a.y + a.vy*dt;
     const inside = nx>20 && nx<WORLD_W-20 && ny>40 && ny<WORLD_H-10;
-    if (inside && !blocked(nx,ny)) { a.x = nx; a.y = ny; }
+    if (inside && !blocked(nx,ny) && !personBlocked(nx,ny)) { a.x = nx; a.y = ny; }
     else a.timer = 0;
     if (Math.abs(a.vx) > 1) a.face = a.vx < 0 ? -1 : 1;
     a.step += Math.hypot(a.vx,a.vy)*dt*0.3;
@@ -317,7 +330,7 @@ function updatePeople(dt){
     }
     if (!h.moving) continue;
     const nx = h.x + h.vx*dt, ny = h.y + h.vy*dt;
-    if (nx>30 && nx<WORLD_W-30 && ny>50 && ny<WORLD_H-12 && !blocked(nx,ny)) { h.x = nx; h.y = ny; }
+    if (nx>30 && nx<WORLD_W-30 && ny>50 && ny<WORLD_H-12 && !blocked(nx,ny) && !personBlocked(nx,ny,h)) { h.x = nx; h.y = ny; }
     else h.timer = 0;
     if (Math.abs(h.vx) > 1) h.face = h.vx < 0 ? -1 : 1;
     h.step += Math.hypot(h.vx,h.vy)*dt*0.3;
