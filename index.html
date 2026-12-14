@@ -245,6 +245,15 @@ function blocked(x, y){
   return false;
 }
 
+// os animais tambem barram a passagem do boneco
+function animalBlocked(x, y){
+  for (const a of animals){
+    const r = a.type === 'cow' ? 17 : a.type === 'deer' ? 15 : 10;
+    if (Math.hypot(a.x-x, (a.y-y)*1.5) < r) return true;
+  }
+  return false;
+}
+
 function personBlocked(x, y, except){
   for (const h of people){
     if (h === except) continue;
@@ -273,8 +282,8 @@ function update(dt){
     for (let i = 0; i < passos; i++){
       const nx = player.x + dx/len * passo/passos;
       const ny = player.y + dy/len * passo/passos;
-      const livreX = !personBlocked(nx, player.y) && (!blocked(nx, player.y) || inLake(nx, player.y, 0));
-      const livreY = !personBlocked(player.x, ny) && (!blocked(player.x, ny) || inLake(player.x, ny, 0));
+      const livreX = !personBlocked(nx, player.y) && !animalBlocked(nx, player.y) && (!blocked(nx, player.y) || inLake(nx, player.y, 0));
+      const livreY = !personBlocked(player.x, ny) && !animalBlocked(player.x, ny) && (!blocked(player.x, ny) || inLake(player.x, ny, 0));
       if (livreX) player.x = nx;
       if (livreY) player.y = ny;
     }
@@ -321,7 +330,7 @@ for (const [type,sp] of Object.entries(SPECIES)) for (let i=0;i<sp.n;i++){
   let x,y,tries=0;
   do { x=40+rnd()*(WORLD_W-80); y=60+rnd()*(WORLD_H-100); tries++; }
   while ((blocked(x,y) || inLake(x,y,10) || Math.hypot(x-WORLD_W/2,y-WORLD_H/2)<150) && tries<50);
-  if (personBlocked(x,y)) { x += 40; y += 40; }
+  if (personBlocked(x,y) || Math.hypot(x-WORLD_W/2, y-WORLD_H/2) < 60) { x += 60; y += 50; }
   animals.push({type,x,y,speed:sp.speed,flee:sp.flee,face:1,vx:0,vy:0,timer:rnd()*3,step:rnd()*10,moving:false,fleeing:false});
 }
 
@@ -417,7 +426,7 @@ function updatePeople(dt){
     }
     if (!h.moving) continue;
     const nx = h.x + h.vx*dt, ny = h.y + h.vy*dt;
-    if (nx>30 && nx<WORLD_W-30 && ny>50 && ny<WORLD_H-12 && !blocked(nx,ny) && !personBlocked(nx,ny,h)) { h.x = nx; h.y = ny; }
+    if (nx>30 && nx<WORLD_W-30 && ny>50 && ny<WORLD_H-12 && !blocked(nx,ny) && !personBlocked(nx,ny,h) && !animalBlocked(nx,ny)) { h.x = nx; h.y = ny; }
     else h.timer = 0;
     if (Math.abs(h.vx) > 1) h.face = h.vx < 0 ? -1 : 1;
     h.step += Math.hypot(h.vx,h.vy)*dt*0.3;
