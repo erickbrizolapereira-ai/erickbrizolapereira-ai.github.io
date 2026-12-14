@@ -24,10 +24,10 @@ const ctx = cv.getContext('2d');
 let seed = 42;
 function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
 
-// terra firme: barra so o miolo do lago, deixando a borda alcancavel
+// terra firme: barra apenas o miolo do lago
 function inLakeTerreno(x, y){
   for (const l of lakes){
-    if (Math.hypot((x-l.x)/(l.rx*0.62), (y-l.y)/(l.ry*0.62)) < 1) return true;
+    if (Math.hypot((x-l.x)/(l.rx*0.9), (y-l.y)/(l.ry*0.9)) < 1) return true;
   }
   return false;
 }
@@ -189,8 +189,6 @@ function personBlocked(x, y, except){
   return false;
 }
 
-function solid(x, y){ return blocked(x,y) || personBlocked(x,y); }
-
 function update(dt){
   let dx = 0, dy = 0;
   if (keys.w || keys.ArrowUp) dy -= 1;
@@ -210,8 +208,10 @@ function update(dt){
     for (let i = 0; i < passos; i++){
       const nx = player.x + dx/len * passo/passos;
       const ny = player.y + dy/len * passo/passos;
-      if (!solid(nx, player.y) || inLake(nx, player.y, -4)) player.x = nx;
-      if (!solid(player.x, ny) || inLake(player.x, ny, -4)) player.y = ny;
+      const livreX = !personBlocked(nx, player.y) && (!blocked(nx, player.y) || inLake(nx, player.y, 0));
+      const livreY = !personBlocked(player.x, ny) && (!blocked(player.x, ny) || inLake(player.x, ny, 0));
+      if (livreX) player.x = nx;
+      if (livreY) player.y = ny;
     }
     player.step += player.speed * dt * 0.3;
     if (Math.abs(dx) > Math.abs(dy) || (dx && dy && Math.abs(dx) === Math.abs(dy) && dx)) player.dir = dx < 0 ? 'left' : 'right';
@@ -426,7 +426,6 @@ function drawSwim(p){
   ctx.beginPath();
   ctx.rect(x-22, y-40, 44, 38);
   ctx.clip();
-
   ctx.fillStyle = '#f0c8a0';
   ctx.fillRect(x-4, y-27, 8, 8);
   ctx.fillStyle = '#5a4a2a';
@@ -446,7 +445,6 @@ function drawSwim(p){
   ctx.fillRect(x-13, y-12.5-rema*4, 3, 3.5);
   ctx.fillRect(x+10, y-12.5+rema*4, 3, 3.5);
   ctx.restore();
-
   ctx.save();
   ctx.strokeStyle = 'rgba(255,255,255,.5)';
   ctx.lineWidth = 1.4;
