@@ -187,6 +187,9 @@ function render(){
   for (const t of trees)
     if (t.x>cam.x-60 && t.x<cam.x+VIEW_W+60 && t.y>cam.y-20 && t.y<cam.y+VIEW_H+80)
       items.push({y:t.y, draw:()=>drawTree(t)});
+  for (const a of animals)
+    if (a.x>cam.x-60 && a.x<cam.x+VIEW_W+60 && a.y>cam.y-20 && a.y<cam.y+VIEW_H+80)
+      items.push({y:a.y, draw:()=>drawAnimal(a)});
   items.push({y: player.y, draw: () => drawPlayer(player)});
   items.sort((a,b)=>a.y-b.y).forEach(i=>i.draw());
   ctx.restore();
@@ -211,10 +214,97 @@ function drawHUD(){
   drawBar(x, VIEW_H-26, w, h, player.str, player.maxStr, '#fb8c00', '#4a2c00', 'Força');
 }
 
+// ===== Animais =====
+const SPECIES = { rabbit:{n:14,speed:50,flee:true}, deer:{n:8,speed:42,flee:true}, cow:{n:8,speed:20,flee:false} };
+const animals = [];
+for (const [type,sp] of Object.entries(SPECIES)) for (let i=0;i<sp.n;i++){
+  let x,y,tries=0;
+  do { x=40+rnd()*(WORLD_W-80); y=60+rnd()*(WORLD_H-100); tries++; }
+  while ((blocked(x,y) || Math.hypot(x-WORLD_W/2,y-WORLD_H/2)<150) && tries<50);
+  animals.push({type,x,y,speed:sp.speed,flee:sp.flee,face:1,vx:0,vy:0,timer:rnd()*3,step:rnd()*10,moving:false,fleeing:false});
+}
+
+function updateAnimals(dt){
+  for (const a of animals){
+    a.timer -= dt;
+    const dxp = a.x-player.x, dyp = a.y-player.y, dist = Math.hypot(dxp,dyp);
+    a.fleeing = a.flee && dist < 90;
+    if (a.fleeing){
+      const m = a.speed*2.4/(dist||1);
+      a.vx = dxp*m; a.vy = dyp*m; a.moving = true; a.timer = 0.3;
+    } else if (a.timer <= 0){
+      a.moving = Math.random() < 0.6;
+      const ang = Math.random()*Math.PI*2;
+      a.vx = Math.cos(ang)*a.speed; a.vy = Math.sin(ang)*a.speed;
+      a.timer = 1 + Math.random()*3;
+    }
+    if (!a.moving) continue;
+    const nx = a.x + a.vx*dt, ny = a.y + a.vy*dt;
+    const inside = nx>20 && nx<WORLD_W-20 && ny>40 && ny<WORLD_H-10;
+    if (inside && !blocked(nx,ny)) { a.x = nx; a.y = ny; }
+    else a.timer = 0;
+    if (Math.abs(a.vx) > 1) a.face = a.vx < 0 ? -1 : 1;
+    a.step += Math.hypot(a.vx,a.vy)*dt*0.3;
+  }
+}
+
+function drawLegs(a, xs, h, w, color){
+  const sw = a.moving ? Math.sin(a.step*0.4)*4 : 0;
+  ctx.fillStyle = color;
+  xs.forEach((lx,i)=>{ const ph = (i%2 ? 1 : -1)*sw; ctx.fillRect(lx+ph-w/2, -h, w, h); });
+}
+function ell(x,y,rx,ry,color,rot){ ctx.fillStyle=color; ctx.beginPath(); ctx.ellipse(x,y,rx,ry,rot||0,0,7); ctx.fill(); }
+
+function drawAnimal(a){
+  ctx.save();
+  ctx.translate(a.x, a.y);
+  ctx.scale(a.face, 1);
+  if (a.type === 'rabbit'){
+    ell(0,1,8,3,'rgba(0,0,0,.25)');
+    const hop = a.moving ? -Math.abs(Math.sin(a.step*0.5))*5 : 0;
+    ctx.translate(0,hop);
+    ell(-8,-8,2.8,2.8,'#ffffff');
+    ell(0,-7,8,5.5,'#d9cbb8');
+    ell(3,-2,4,2,'#cbbba5');
+    ell(7,-11,4.2,4,'#d9cbb8');
+    ell(5,-19,1.6,5,'#d9cbb8',-0.2);
+    ell(9,-18,1.6,5,'#d9cbb8',0.2);
+    ell(5,-19,.7,3.5,'#e8a6a6',-0.2);
+    ell(8.8,-12,.9,.9,'#222');
+    ell(11,-10.5,1,.8,'#d98080');
+  } else if (a.type === 'deer'){
+    ell(0,1,14,3.5,'rgba(0,0,0,.25)');
+    drawLegs(a,[-9,-6,7,10],14,2.4,'#7a5129');
+    ell(0,-20,13,7,'#a8743c');
+    ell(0,-17,10,3.5,'#d9b98a');
+    ctx.fillStyle='#a8743c';
+    ctx.beginPath(); ctx.moveTo(8,-24); ctx.lineTo(14,-36); ctx.lineTo(18,-33); ctx.lineTo(12,-19); ctx.fill();
+    ell(17,-34,4.5,3.5,'#a8743c',0.3);
+    ell(21,-33,1.6,1.4,'#3b2a1a');
+    ell(18,-35.5,.9,.9,'#111');
+    ell(-13,-24,2.5,3,'#fff4e0');
+    ctx.strokeStyle='#5a3d1e'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(15,-37); ctx.lineTo(14,-46); ctx.moveTo(14,-42); ctx.lineTo(10,-45);
+    ctx.moveTo(17,-37); ctx.lineTo(19,-46); ctx.moveTo(18,-42); ctx.lineTo(22,-45); ctx.stroke();
+  } else {
+    ell(0,1,16,4,'rgba(0,0,0,.25)');
+    drawLegs(a,[-10,-6,8,12],11,3.2,'#ececec');
+    ell(0,-18,16,9,'#f4f4f4');
+    ell(-6,-21,4.5,3.5,'#2b2b2b'); ell(4,-15,5,3.5,'#2b2b2b'); ell(9,-22,3,2.5,'#2b2b2b');
+    ell(-16,-18,1.6,6,'#2b2b2b',0.2);
+    ell(18,-22,6,5,'#f4f4f4');
+    ell(22,-20,3.5,3,'#f2b6b6');
+    ell(19,-24,1,1,'#111');
+    ell(13,-27,1.5,1.5,'#e0d8b8'); ell(21,-28,1.5,1.5,'#e0d8b8');
+    ell(14,-25,2.8,1.6,'#d9c9c9',0.5);
+  }
+  ctx.restore();
+}
+
 let last = performance.now();
 function loop(now){
   const dt = Math.min(0.05, (now-last)/1000); last = now;
-  update(dt); render();
+  update(dt); updateAnimals(dt); render();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
