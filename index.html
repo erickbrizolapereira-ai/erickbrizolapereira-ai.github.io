@@ -54,44 +54,6 @@ for (let y = 0; y < ROWS; y++) {
   }
 }
 
-// arvores: matas fechadas, uma por regiao, com corredores de grama entre elas
-const trees = [];
-const BIOMAS = [
-  { x0:0.01, x1:0.34, y0:0.02, y1:0.42, tipo:'folhosa',   p0:1.0, p1:2.0 },
-  { x0:0.66, x1:0.99, y0:0.02, y1:0.42, tipo:'pinheiro',  p0:1.3, p1:2.8 },
-  { x0:0.01, x1:0.34, y0:0.58, y1:0.98, tipo:'arbusto',   p0:0.7, p1:1.4 },
-  { x0:0.66, x1:0.99, y0:0.58, y1:0.98, tipo:'frondosa',  p0:1.6, p1:2.8 },
-  { x0:0.36, x1:0.64, y0:0.38, y1:0.62, tipo:'retorcida', p0:1.0, p1:1.8 }
-];
-for (const b of BIOMAS){
-  const px0 = b.x0*WORLD_W, px1 = b.x1*WORLD_W;
-  const py0 = b.y0*WORLD_H, py1 = b.y1*WORLD_H;
-  const quantos = Math.round((px1-px0)*(py1-py0)/700);
-  for (let i=0;i<quantos;i++){
-    const tipo = b.tipo;
-    const esc = b.p0 + rnd()*(b.p1-b.p0);
-    trees.push({
-      x: px0 + rnd()*(px1-px0),
-      y: py0 + rnd()*(py1-py0),
-      r: 7 + esc*4,
-      s: esc,
-      tipo,
-      tom: Math.floor(rnd()*3)
-    });
-  }
-}
-// corredores de grama entre as matas, sempre caminhaveis
-const corredores = [
-  {x0:0.34, x1:0.66, y0:0, y1:1},
-  {x0:0, x1:1, y0:0.42, y1:0.58}
-];
-const foraCorredor = trees.filter(t => !corredores.some(c =>
-  t.x > c.x0*WORLD_W - 26 && t.x < c.x1*WORLD_W + 26 &&
-  t.y > c.y0*WORLD_H - 26 && t.y < c.y1*WORLD_H + 26));
-trees.length = 0;
-for (const t of foraCorredor) trees.push(t);
-trees.sort((a,b)=>a.y-b.y); // desenha as de trás primeiro
-
 function drawGround(){
   const x0=Math.max(0,Math.floor(cam.x/TILE)), x1=Math.min(COLS,Math.ceil((cam.x+VIEW_W)/TILE));
   const y0=Math.max(0,Math.floor(cam.y/TILE)), y1=Math.min(ROWS,Math.ceil((cam.y+VIEW_H)/TILE));
@@ -240,6 +202,39 @@ for (let i=0;i<7;i++){
   }
 }
 
+// ===== Arvores =====
+// espalhadas por todo o mapa, sempre uma longe da outra, para o boneco passar entre elas
+const trees = [];
+const MIN_DIST = 78;
+const areas = [
+  { x0:0.03, x1:0.30, y0:0.03, y1:0.30, tipos:['folhosa','frondosa'] },
+  { x0:0.70, x1:0.97, y0:0.03, y1:0.30, tipos:['pinheiro'] },
+  { x0:0.03, x1:0.30, y0:0.70, y1:0.97, tipos:['arbusto','retorcida'] },
+  { x0:0.70, x1:0.97, y0:0.70, y1:0.97, tipos:['frondosa','folhosa'] },
+  { x0:0.40, x1:0.60, y0:0.42, y1:0.58, tipos:['retorcida','pinheiro'] },
+  { x0:0.34, x1:0.66, y0:0.03, y1:0.22, tipos:['folhosa','arbusto'] },
+  { x0:0.34, x1:0.66, y0:0.78, y1:0.97, tipos:['pinheiro','frondosa'] }
+];
+for (const a of areas){
+  const ax0 = a.x0*WORLD_W, ax1 = a.x1*WORLD_W;
+  const ay0 = a.y0*WORLD_H, ay1 = a.y1*WORLD_H;
+  const tentativas = Math.round((ax1-ax0)*(ay1-ay0)/260);
+  for (let i=0;i<tentativas;i++){
+    const x = ax0 + rnd()*(ax1-ax0);
+    const y = ay0 + rnd()*(ay1-ay0);
+    let perto = false;
+    for (const t of trees) if (Math.hypot(t.x-x, t.y-y) < MIN_DIST) { perto = true; break; }
+    if (perto) continue;
+    let naAgua = false;
+    for (const l of lakes) if (Math.hypot((x-l.x)/(l.rx+30), (y-l.y)/(l.ry+30)) < 1) { naAgua = true; break; }
+    if (naAgua) continue;
+    const tipo = a.tipos[Math.floor(rnd()*a.tipos.length)];
+    const esc = 0.8 + rnd()*1.4;
+    trees.push({ x, y, r: 7 + esc*4, s: esc, tipo, tom: Math.floor(rnd()*3) });
+  }
+}
+trees.sort((a,b)=>a.y-b.y);
+
 // ===== Pessoas =====
 const VILLAGERS = { farmer:{n:6}, trader:{n:4}, child:{n:4} };
 const people = [];
@@ -254,7 +249,7 @@ function blocked(x, y){
   if (inLakeTerreno(x, y)) return true;
   for (const t of trees) {
     if (Math.abs(t.x-x) < 24 && Math.abs(t.y-y) < 24 &&
-        Math.hypot(t.x-x, (t.y-y)*1.4) < t.r*t.s*1.1 + 6) return true;
+        Math.hypot(t.x-x, (t.y-y)*1.4) < t.r*t.s*0.9 + 5) return true;
   }
   return false;
 }
