@@ -245,10 +245,10 @@ function blocked(x, y){
   return false;
 }
 
-// os animais tambem barram a passagem do boneco
+// os animais barram a passagem, com um raio pequeno para o boneco nao ficar preso
 function animalBlocked(x, y){
   for (const a of animals){
-    const r = a.type === 'cow' ? 17 : a.type === 'deer' ? 15 : 10;
+    const r = a.type === 'cow' ? 12 : a.type === 'deer' ? 10 : 7;
     if (Math.hypot(a.x-x, (a.y-y)*1.5) < r) return true;
   }
   return false;
@@ -261,6 +261,20 @@ function personBlocked(x, y, except){
     if (Math.hypot(h.x-x, (h.y-y)*1.4) < r) return true;
   }
   return false;
+}
+
+// se o boneco ficar colado num animal, ele se solta sozinho
+function desgrudar(){
+  for (const a of animals){
+    const r = a.type === 'cow' ? 16 : a.type === 'deer' ? 14 : 11;
+    const dx = player.x - a.x, dy = player.y - a.y;
+    const d = Math.hypot(dx, dy);
+    if (d < r && d > 0.001){
+      const falta = (r - d) + 1;
+      player.x += (dx/d) * falta;
+      player.y += (dy/d) * falta;
+    }
+  }
 }
 
 function update(dt){
@@ -292,6 +306,7 @@ function update(dt){
     else player.dir = dy < 0 ? 'up' : 'down';
     player.x = Math.max(8, Math.min(WORLD_W-8, player.x));
     player.y = Math.max(34, Math.min(WORLD_H-2, player.y));
+    desgrudar();
   }
 }
 
@@ -330,9 +345,11 @@ for (const [type,sp] of Object.entries(SPECIES)) for (let i=0;i<sp.n;i++){
   let x,y,tries=0;
   do { x=40+rnd()*(WORLD_W-80); y=60+rnd()*(WORLD_H-100); tries++; }
   while ((blocked(x,y) || inLake(x,y,10) || Math.hypot(x-WORLD_W/2,y-WORLD_H/2)<150) && tries<50);
-  if (personBlocked(x,y) || Math.hypot(x-WORLD_W/2, y-WORLD_H/2) < 60) { x += 60; y += 50; }
+  if (personBlocked(x,y) || (x < WORLD_W/2 && worldY(x) < WORLD_H/2)) { /* nada */ }
   animals.push({type,x,y,speed:sp.speed,flee:sp.flee,face:1,vx:0,vy:0,timer:rnd()*3,step:rnd()*10,moving:false,fleeing:false});
 }
+
+function worldY(x){ return x; }
 
 function updateAnimals(dt){
   for (const a of animals){
