@@ -394,6 +394,61 @@ function drawPerson(h){
   ctx.restore();
 }
 
+// ===== Nadando =====
+function drawRipple(p){
+  const t = performance.now()/600;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,.65)';
+  ctx.lineWidth = 1.5;
+  for (let i=0;i<2;i++){
+    const r = 9 + i*6 + Math.sin(t + i)*1.6;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y - 3, r, r*0.42, 0, 0, 7);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(20,70,110,.35)';
+  ctx.beginPath(); ctx.ellipse(p.x, p.y - 3, 11, 4.5, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+function drawSwim(p){
+  const {x,y} = p;
+  const rema = p.moving ? Math.sin(p.step*0.5) : Math.sin(performance.now()/500)*0.3;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x-22, y-40, 44, 38);
+  ctx.clip();
+
+  ctx.fillStyle = '#f0c8a0';
+  ctx.fillRect(x-4, y-27, 8, 8);
+  ctx.fillStyle = '#5a4a2a';
+  ctx.fillRect(x-7, y-28, 14, 2);
+  ctx.fillRect(x-4, y-33, 8, 5);
+  ctx.fillStyle = '#222';
+  if (p.dir !== 'up'){
+    const ox = p.dir==='left' ? -2 : p.dir==='right' ? 2 : 0;
+    ctx.fillRect(x-3+ox, y-24, 1.5, 1.5);
+    ctx.fillRect(x+1.5+ox, y-24, 1.5, 1.5);
+  }
+  ctx.fillStyle = '#7a3b2e';
+  ctx.fillRect(x-6, y-20+rema*1.5, 12, 12);
+  ctx.fillRect(x-11, y-12-rema*4, 5, 2.5);
+  ctx.fillRect(x+6, y-12+rema*4, 5, 2.5);
+  ctx.fillStyle = '#f0c8a0';
+  ctx.fillRect(x-13, y-12.5-rema*4, 3, 3.5);
+  ctx.fillRect(x+10, y-12.5+rema*4, 3, 3.5);
+  ctx.restore();
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,.5)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (let dx=-14; dx<=14; dx+=4)
+    ctx.lineTo(x+dx, y-4 + Math.sin(dx*0.5 + performance.now()/380)*1.1);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function render(){
   cam.x = Math.max(0, Math.min(WORLD_W-VIEW_W, player.x-VIEW_W/2));
   cam.y = Math.max(0, Math.min(WORLD_H-VIEW_H, player.y-VIEW_H/2));
@@ -401,6 +456,7 @@ function render(){
   ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
   drawGround();
   for (const l of lakes) drawLake(l);
+  if (inLake(player.x, player.y, -2)) drawRipple(player);
   const items = [];
   for (const t of trees)
     if (t.x>cam.x-60 && t.x<cam.x+VIEW_W+60 && t.y>cam.y-20 && t.y<cam.y+VIEW_H+80)
@@ -411,7 +467,8 @@ function render(){
   for (const h of people)
     if (h.x>cam.x-60 && h.x<cam.x+VIEW_W+60 && h.y>cam.y-20 && h.y<cam.y+VIEW_H+80)
       items.push({y:h.y, draw:()=>drawPerson(h)});
-  items.push({y: player.y, draw: () => drawPlayer(player)});
+  const naAgua = inLake(player.x, player.y, -2);
+  items.push({y: player.y, draw: () => naAgua ? drawSwim(player) : drawPlayer(player)});
   items.sort((a,b)=>a.y-b.y).forEach(i=>i.draw());
   ctx.restore();
   drawHUD();
