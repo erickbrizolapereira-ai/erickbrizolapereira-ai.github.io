@@ -96,15 +96,6 @@ function drawTree(t){
     return;
   }
 
-  if (tipo === 'arbusto'){
-    ctx.fillStyle = escuro;
-    ctx.beginPath(); ctx.ellipse(x, y-7*s, 15*s, 9*s, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = claro;
-    ctx.beginPath(); ctx.ellipse(x-4*s, y-9*s, 10*s, 6*s, 0, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(x+6*s, y-7*s, 7*s, 4.5*s, 0, 0, 7); ctx.fill();
-    return;
-  }
-
   if (tipo === 'retorcida'){
     ctx.strokeStyle = '#6d4c2f'; ctx.lineWidth = Math.max(2, 5*s);
     ctx.beginPath();
@@ -203,16 +194,16 @@ for (let i=0;i<7;i++){
 }
 
 // ===== Arvores =====
-// espalhadas por todo o mapa, sempre uma longe da outra, para o boneco passar entre elas
+// espalhadas por todo o mapa, grandes e bem separadas, para o boneco passar entre elas
 const trees = [];
 const MIN_DIST = 78;
 const areas = [
   { x0:0.03, x1:0.30, y0:0.03, y1:0.30, tipos:['folhosa','frondosa'] },
   { x0:0.70, x1:0.97, y0:0.03, y1:0.30, tipos:['pinheiro'] },
-  { x0:0.03, x1:0.30, y0:0.70, y1:0.97, tipos:['arbusto','retorcida'] },
+  { x0:0.03, x1:0.30, y0:0.70, y1:0.97, tipos:['retorcida','folhosa'] },
   { x0:0.70, x1:0.97, y0:0.70, y1:0.97, tipos:['frondosa','folhosa'] },
   { x0:0.40, x1:0.60, y0:0.42, y1:0.58, tipos:['retorcida','pinheiro'] },
-  { x0:0.34, x1:0.66, y0:0.03, y1:0.22, tipos:['folhosa','arbusto'] },
+  { x0:0.34, x1:0.66, y0:0.03, y1:0.22, tipos:['folhosa','frondosa'] },
   { x0:0.34, x1:0.66, y0:0.78, y1:0.97, tipos:['pinheiro','frondosa'] }
 ];
 for (const a of areas){
