@@ -55,35 +55,30 @@ for (let y = 0; y < ROWS; y++) {
 }
 
 const trees = [];
-// cada bioma e um grupo separado: especie e porte proprios, longe dos outros
+// cinco matas isoladas: cada uma e um bloco retangular proprio, com uma unica especie
 const BIOMAS = [
-  { cx:0.17, cy:0.22, r:220, tipos:['folhosa'],                      porte:[0.9,1.5] },
-  { cx:0.80, cy:0.20, r:230, tipos:['pinheiro','alta'],              porte:[1.1,2.4] },
-  { cx:0.20, cy:0.79, r:230, tipos:['retorcida','arbusto'],          porte:[0.6,1.5] },
-  { cx:0.82, cy:0.80, r:240, tipos:['frondosa'],                     porte:[1.4,2.6] },
-  { cx:0.50, cy:0.50, r:150, tipos:['folhosa','pinheiro','arbusto'], porte:[0.5,1.1] }
+  { x0:0.06, x1:0.26, y0:0.10, y1:0.30, tipo:'folhosa',   p0:0.9, p1:1.5 },
+  { x0:0.72, x1:0.94, y0:0.08, y1:0.30, tipo:'pinheiro',  p0:1.2, p1:2.4 },
+  { x0:0.06, x1:0.28, y0:0.70, y1:0.92, tipo:'arbusto',   p0:0.6, p1:1.1 },
+  { x0:0.70, x1:0.94, y0:0.68, y1:0.92, tipo:'frondosa',  p0:1.5, p1:2.6 },
+  { x0:0.42, x1:0.58, y0:0.44, y1:0.56, tipo:'retorcida', p0:1.0, p1:1.6 }
 ];
 for (const b of BIOMAS){
-  const bx = b.cx*WORLD_W, by = b.cy*WORLD_H;
-  const quantos = Math.round(Math.PI*b.r*b.r/2400);
+  const px0 = b.x0*WORLD_W, px1 = b.x1*WORLD_W;
+  const py0 = b.y0*WORLD_H, py1 = b.y1*WORLD_H;
+  const quantos = Math.round((px1-px0)*(py1-py0)/2100);
   for (let i=0;i<quantos;i++){
-    const ang = rnd()*Math.PI*2, raio = Math.sqrt(rnd())*b.r;
-    const tipo = b.tipos[Math.floor(rnd()*b.tipos.length)];
-    const esc = b.porte[0] + rnd()*(b.porte[1]-b.porte[0]);
+    const esc = b.p0 + rnd()*(b.p1-b.p0);
     trees.push({
-      x: bx + Math.cos(ang)*raio,
-      y: by + Math.sin(ang)*raio*0.85,
+      x: px0 + rnd()*(px1-px0),
+      y: py0 + rnd()*(py1-py0),
       r: 7 + esc*4,
       s: esc,
-      tipo,
+      tipo: b.tipo,
       tom: Math.floor(rnd()*3)
     });
   }
 }
-// nada de arvore fora do mapa
-const treesOk = trees.filter(t => t.x > 24 && t.x < WORLD_W-24 && t.y > 36 && t.y < WORLD_H-16);
-trees.length = 0;
-for (const t of treesOk) trees.push(t);
 trees.sort((a,b)=>a.y-b.y); // desenha as de trás primeiro
 
 function drawGround(){
@@ -125,16 +120,6 @@ function drawTree(t){
       ctx.lineTo(x + w, base);
       ctx.fill();
     }
-    return;
-  }
-
-  if (tipo === 'alta'){
-    ctx.fillStyle = '#6d4c2f';
-    ctx.fillRect(x-3.5*s, y-34*s, 7*s, 36*s);
-    ctx.fillStyle = escuro;
-    ctx.beginPath(); ctx.ellipse(x, y-40*s, 13*s, 18*s, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = claro;
-    ctx.beginPath(); ctx.ellipse(x-3*s, y-44*s, 9*s, 12*s, 0, 0, 7); ctx.fill();
     return;
   }
 
