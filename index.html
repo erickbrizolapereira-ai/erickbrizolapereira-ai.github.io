@@ -24,6 +24,14 @@ const ctx = cv.getContext('2d');
 let seed = 42;
 function rnd(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
 
+// terra firme: barra so o miolo do lago, deixando a borda alcancavel
+function inLakeTerreno(x, y){
+  for (const l of lakes){
+    if (Math.hypot((x-l.x)/(l.rx*0.62), (y-l.y)/(l.ry*0.62)) < 1) return true;
+  }
+  return false;
+}
+
 function inLake(x, y, margem){
   const m = margem === undefined ? 0 : margem;
   for (const l of lakes){
@@ -164,7 +172,7 @@ for (const [type,sp] of Object.entries(VILLAGERS)) for (let i=0;i<sp.n;i++){
 }
 
 function blocked(x, y){
-  if (inLake(x, y, 2)) return true;
+  if (inLakeTerreno(x, y)) return true;
   for (const t of trees) {
     if (Math.abs(t.x-x) < 20 && Math.abs(t.y-y) < 20 &&
         Math.hypot(t.x-x, (t.y-y)*1.4) < t.r*t.s + 6) return true;
@@ -202,8 +210,8 @@ function update(dt){
     for (let i = 0; i < passos; i++){
       const nx = player.x + dx/len * passo/passos;
       const ny = player.y + dy/len * passo/passos;
-      if (!solid(nx, player.y)) player.x = nx;
-      if (!solid(player.x, ny)) player.y = ny;
+      if (!solid(nx, player.y) || inLake(nx, player.y, -4)) player.x = nx;
+      if (!solid(player.x, ny) || inLake(player.x, ny, -4)) player.y = ny;
     }
     player.step += player.speed * dt * 0.3;
     if (Math.abs(dx) > Math.abs(dy) || (dx && dy && Math.abs(dx) === Math.abs(dy) && dx)) player.dir = dx < 0 ? 'left' : 'right';
@@ -456,7 +464,7 @@ function render(){
   ctx.translate(-Math.round(cam.x), -Math.round(cam.y));
   drawGround();
   for (const l of lakes) drawLake(l);
-  if (inLake(player.x, player.y, -2)) drawRipple(player);
+  if (inLake(player.x, player.y, 0)) drawRipple(player);
   const items = [];
   for (const t of trees)
     if (t.x>cam.x-60 && t.x<cam.x+VIEW_W+60 && t.y>cam.y-20 && t.y<cam.y+VIEW_H+80)
@@ -467,7 +475,7 @@ function render(){
   for (const h of people)
     if (h.x>cam.x-60 && h.x<cam.x+VIEW_W+60 && h.y>cam.y-20 && h.y<cam.y+VIEW_H+80)
       items.push({y:h.y, draw:()=>drawPerson(h)});
-  const naAgua = inLake(player.x, player.y, -2);
+  const naAgua = inLake(player.x, player.y, 0);
   items.push({y: player.y, draw: () => naAgua ? drawSwim(player) : drawPlayer(player)});
   items.sort((a,b)=>a.y-b.y).forEach(i=>i.draw());
   ctx.restore();
