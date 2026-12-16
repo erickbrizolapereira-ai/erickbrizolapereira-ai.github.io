@@ -202,6 +202,167 @@ for (const a of areas){
 }
 trees.sort((a,b)=>a.y-b.y);
 
+const estradas = [];
+{
+  const LARG = 64;
+  const pts = [];
+  function trecho(xa, ya, xb, yb){
+    const comp = Math.hypot(xb-xa, yb-ya);
+    const n = Math.ceil(comp/16);
+    for (let i=0;i<=n;i++){
+      const t = i/n;
+      pts.push({ x: xa + (xb-xa)*t, y: ya + (yb-ya)*t });
+    }
+  }
+  trecho(-40, WORLD_H*0.22, WORLD_W+40, WORLD_H*0.22);
+  trecho(-40, WORLD_H*0.78, WORLD_W+40, WORLD_H*0.78);
+  trecho(WORLD_W*0.24, -40, WORLD_W*0.24, WORLD_H+40);
+  trecho(WORLD_W*0.76, -40, WORLD_W*0.76, WORLD_H+40);
+  trecho(WORLD_W*0.24, WORLD_H*0.50, WORLD_W*0.76, WORLD_H*0.50);
+  for (const p of pts){
+    let agua = false;
+    for (const l of lakes) if (Math.hypot((p.x-l.x)/(l.rx+8), (p.y-l.y)/(l.ry+8)) < 1) { agua = true; break; }
+    if (agua) continue;
+    estradas.push({ x:p.x, y:p.y, r: LARG/2, pedra: rnd() < 0.10 });
+  }
+  const pedras = [];
+  for (const e of estradas){
+    if (!e.pedra) continue;
+    const a = rnd()*Math.PI*2;
+    pedras.push({ x: e.x + Math.cos(a)*(e.r+4), y: e.y + Math.sin(a)*(e.r+4), s: 1.6 + rnd()*2 });
+  }
+  estradas.pedras = pedras;
+}
+
+function drawTerreno(t){
+  const tons = [['#c4ae85','#b39a70'], ['#cbb68f','#b9a077'], ['#bda880','#ac9570']];
+  const par = tons[(Math.floor(t.x/40) + Math.floor(t.y/40)) % 3];
+  ctx.fillStyle = par[0];
+  ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, 7); ctx.fill();
+  ctx.fillStyle = par[1];
+  ctx.beginPath(); ctx.arc(t.x - t.r*0.2, t.y + t.r*0.18, t.r*0.7, 0, 7); ctx.fill();
+}
+
+function drawPedrasCaminho(){
+  for (const p of estradas.pedras){
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + p.s*0.5, p.s*1.1, p.s*0.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#9d9d96';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s, p.s*0.72, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c4c4bd';
+    ctx.beginPath(); ctx.ellipse(p.x - p.s*0.2, p.y - p.s*0.2, p.s*0.5, p.s*0.36, 0, 0, 7); ctx.fill();
+  }
+}
+
+const casas = [];
+for (let i=0;i<7;i++){
+  let x, y, ok=false;
+  for (let t=0; t<80 && !ok; t++){
+    x = 120 + rnd()*(WORLD_W-240);
+    y = 130 + rnd()*(WORLD_H-260);
+    let livre = true;
+    for (const l of lakes) if (Math.hypot((x-l.x)/(l.rx+70), (y-l.y)/(l.ry+70)) < 1) { livre = false; break; }
+    if (!livre) continue;
+    for (const tr of trees) if (Math.hypot(tr.x-x, tr.y-y) < 95) { livre = false; break; }
+    if (!livre) continue;
+    for (const c of casas) if (Math.hypot(c.x-x, c.y-y) < 210) { livre = false; break; }
+    if (!livre) continue;
+    if (Math.hypot(x-WORLD_W/2, y-WORLD_H/2) < 150) continue;
+    ok = true;
+  }
+  if (!ok) continue;
+  casas.push({ x:x, y:y, w: 62 + rnd()*20, h: 44 + rnd()*12, tom: Math.floor(rnd()*3) });
+}
+
+function drawCasa(c){
+  const x = c.x, y = c.y, w = c.w, h = c.h;
+  const tons = [
+    ['#b07a44','#8c5c2e','#6d4520','#4f3016'],
+    ['#bd8650','#92643a','#7d5228','#573818'],
+    ['#a56e3e','#82562c','#6b4420','#4a2e14']
+  ];
+  const par = tons[c.tom % 3];
+  const claro = par[0], parede = par[1], escuro = par[2], telha = par[3];
+
+  const U = Math.max(4, Math.round(w/8));
+  const d = U*2;
+
+  ctx.fillStyle = 'rgba(0,0,0,.30)';
+  ctx.fillRect(x - w/2 + 2, y - 2, w + d, 5);
+
+  for (let ky = 0; ky < Math.round(h/U); ky++){
+    for (let kx = 0; kx < 2; kx++){
+      const cx = x + w/2 + kx*U, cy = y - h + ky*U;
+      ctx.fillStyle = (kx + ky) % 2 ? escuro : telha;
+      ctx.fillRect(cx, cy, U, U);
+      ctx.strokeStyle = 'rgba(0,0,0,.30)'; ctx.lineWidth = 1;
+      ctx.strokeRect(cx+.5, cy+.5, U-1, U-1);
+    }
+  }
+
+  const cols = Math.round(w/U), rows = Math.round(h/U);
+  for (let ky = 0; ky < rows; ky++){
+    for (let kx = 0; kx < cols; kx++){
+      const bx = x - w/2 + kx*U;
+      const by = y - h + ky*U;
+      ctx.fillStyle = (kx + ky) % 2 ? parede : claro;
+      ctx.fillRect(bx, by, U, U);
+      ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1;
+      ctx.strokeRect(bx+.5, by+.5, U-1, U-1);
+      ctx.fillStyle = 'rgba(0,0,0,.12)';
+      ctx.fillRect(bx + U*0.2, by + U*0.5, U*0.6, 1);
+    }
+  }
+
+  const passos = Math.max(3, Math.round(w/(U*1.6)));
+  for (let k = 0; k < passos; k++){
+    const larg = w * (1 - k/passos) + U;
+    const yy = y - h - (k+1)*(U*0.55);
+    ctx.fillStyle = k % 2 ? escuro : telha;
+    ctx.fillRect(x - larg/2, yy, larg, U*0.62);
+    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1;
+    ctx.strokeRect(x - larg/2 + .5, yy + .5, larg - 1, U*0.62 - 1);
+    ctx.fillStyle = 'rgba(255,255,255,.10)';
+    ctx.fillRect(x - larg/2, yy, larg, 2);
+    ctx.fillStyle = telha;
+    ctx.fillRect(x - larg/2 + U*0.8, yy - U*0.5, larg - U*1.6, U*0.5);
+  }
+
+  const pw = U*1.5, ph = U*2;
+  ctx.fillStyle = telha;
+  ctx.fillRect(x - pw/2 - 2, y - ph - 2, pw + 4, ph + 2);
+  ctx.fillStyle = '#6b4520';
+  ctx.fillRect(x - pw/2, y - ph, pw, ph);
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1;
+  ctx.strokeRect(x - pw/2 + .5, y - ph + .5, pw - 1, ph - 1);
+  ctx.fillStyle = '#e0c060';
+  ctx.fillRect(x + pw*0.26, y - ph*0.55, 3, 3);
+
+  const jw = U, jh = U, jx = x + w*0.22, jy = y - h*0.72;
+  ctx.fillStyle = telha;
+  ctx.fillRect(jx - 2, jy - 2, jw + 4, jh + 4);
+  ctx.fillStyle = '#f2e0a6';
+  ctx.fillRect(jx, jy, jw, jh);
+  ctx.strokeStyle = '#6b4520'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(jx + jw/2, jy); ctx.lineTo(jx + jw/2, jy + jh);
+  ctx.moveTo(jx, jy + jh/2); ctx.lineTo(jx + jw, jy + jh/2);
+  ctx.stroke();
+
+  ctx.fillStyle = escuro;
+  ctx.fillRect(x + w*0.22 + d*0.55, y - h - U*2.2, U*0.8, U*1.4);
+  ctx.fillStyle = telha;
+  ctx.fillRect(x + w*0.22 + d*0.55 - 2, y - h - U*2.2 - 3, U*0.8 + 4, 3);
+}
+
+function casaBlocked(x, y){
+  for (const c of casas){
+    if (x > c.x - c.w*0.55 && x < c.x + c.w*0.55 + c.w*0.5 &&
+        y > c.y - c.h*0.7 && y < c.y + c.h*0.25) return true;
+  }
+  return false;
+}
+
 const VILLAGERS = { farmer:{n:6}, trader:{n:4}, child:{n:4} };
 const people = [];
 for (const [type,sp] of Object.entries(VILLAGERS)) for (let i=0;i<sp.n;i++){
@@ -213,6 +374,7 @@ for (const [type,sp] of Object.entries(VILLAGERS)) for (let i=0;i<sp.n;i++){
 
 function blocked(x, y){
   if (inLakeTerreno(x, y)) return true;
+  if (casaBlocked(x, y)) return true;
   for (const t of trees) {
     if (Math.abs(t.x-x) < 24 && Math.abs(t.y-y) < 24 &&
         Math.hypot(t.x-x, (t.y-y)*1.4) < t.r*t.s*0.9 + 5) return true;
@@ -241,11 +403,11 @@ function desgrudar(){
   for (const a of animals){
     const r = a.type === 'cow' ? 16 : a.type === 'deer' ? 14 : 11;
     const dx = player.x - a.x, dy = player.y - a.y;
-    const d = Math.hypot(dx, dy);
-    if (d < r && d > 0.001){
-      const falta = (r - d) + 1;
-      player.x += (dx/d) * falta;
-      player.y += (dy/d) * falta;
+    const dd = Math.hypot(dx, dy);
+    if (dd < r && dd > 0.001){
+      const falta = (r - dd) + 1;
+      player.x += (dx/dd) * falta;
+      player.y += (dy/dd) * falta;
     }
   }
 }
@@ -523,6 +685,9 @@ function render(){
   for (const l of lakes) drawLake(l);
   if (inLake(player.x, player.y, 0)) drawRipple(player);
   const items = [];
+  for (const c of casas)
+    if (c.x>cam.x-160 && c.x<cam.x+VIEW_W+160 && c.y>cam.y-160 && c.y<cam.y+VIEW_H+160)
+      items.push({y:c.y, draw:()=>drawCasa(c)});
   for (const t of trees)
     if (t.x>cam.x-90 && t.x<cam.x+VIEW_W+90 && t.y>cam.y-90 && t.y<cam.y+VIEW_H+110)
       items.push({y:t.y, draw:()=>drawTree(t)});
@@ -557,59 +722,6 @@ function drawHUD(){
   drawBar(x, VIEW_H-26, w, h, player.str, player.maxStr, '#fb8c00', '#4a2c00', 'Forca');
   ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textBaseline = 'top';
   ctx.fillText('Aldeoes: ' + people.length, x, VIEW_H-22);
-}
-
-// ===== Estradas de chao batido =====
-const estradas = [];
-{
-  const LARG = 64;
-  const pts = [];
-  function trecho(xa, ya, xb, yb){
-    const comp = Math.hypot(xb-xa, yb-ya);
-    const n = Math.ceil(comp/16);
-    for (let i=0;i<=n;i++){
-      const t = i/n;
-      pts.push({ x: xa + (xb-xa)*t, y: ya + (yb-ya)*t });
-    }
-  }
-  trecho(-40, WORLD_H*0.22, WORLD_W+40, WORLD_H*0.22);
-  trecho(-40, WORLD_H*0.78, WORLD_W+40, WORLD_H*0.78);
-  trecho(WORLD_W*0.24, -40, WORLD_W*0.24, WORLD_H+40);
-  trecho(WORLD_W*0.76, -40, WORLD_W*0.76, WORLD_H+40);
-  trecho(WORLD_W*0.24, WORLD_H*0.50, WORLD_W*0.76, WORLD_H*0.50);
-  for (const p of pts){
-    let agua = false;
-    for (const l of lakes) if (Math.hypot((p.x-l.x)/(l.rx+8), (p.y-l.y)/(l.ry+8)) < 1) { agua = true; break; }
-    if (agua) continue;
-    estradas.push({ x:p.x, y:p.y, r: LARG/2, pedra: rnd() < 0.10 });
-  }
-  const pedras = [];
-  for (const e of estradas){
-    if (!e.pedra) continue;
-    const a = rnd()*Math.PI*2;
-    pedras.push({ x: e.x + Math.cos(a)*(e.r+4), y: e.y + Math.sin(a)*(e.r+4), s: 1.6 + rnd()*2 });
-  }
-  estradas.pedras = pedras;
-}
-
-function drawTerreno(t){
-  const tons = [['#c4ae85','#b39a70'], ['#cbb68f','#b9a077'], ['#bda880','#ac9570']];
-  const par = tons[(Math.floor(t.x/40) + Math.floor(t.y/40)) % 3];
-  ctx.fillStyle = par[0];
-  ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, 7); ctx.fill();
-  ctx.fillStyle = par[1];
-  ctx.beginPath(); ctx.arc(t.x - t.r*0.2, t.y + t.r*0.18, t.r*0.7, 0, 7); ctx.fill();
-}
-
-function drawPedrasCaminho(){
-  for (const p of estradas.pedras){
-    ctx.fillStyle = 'rgba(0,0,0,.14)';
-    ctx.beginPath(); ctx.ellipse(p.x, p.y + p.s*0.5, p.s*1.1, p.s*0.5, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#9d9d96';
-    ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s, p.s*0.72, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#c4c4bd';
-    ctx.beginPath(); ctx.ellipse(p.x - p.s*0.2, p.y - p.s*0.2, p.s*0.5, p.s*0.36, 0, 0, 7); ctx.fill();
-  }
 }
 
 for (let i=trees.length-1;i>=0;i--) if (inLake(trees[i].x, trees[i].y)) trees.splice(i,1);
