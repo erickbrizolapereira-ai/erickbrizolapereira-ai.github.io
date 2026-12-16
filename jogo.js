@@ -559,6 +559,59 @@ function drawHUD(){
   ctx.fillText('Aldeoes: ' + people.length, x, VIEW_H-22);
 }
 
+// ===== Estradas de chao batido =====
+const estradas = [];
+{
+  const LARG = 64;
+  const pts = [];
+  function trecho(xa, ya, xb, yb){
+    const comp = Math.hypot(xb-xa, yb-ya);
+    const n = Math.ceil(comp/16);
+    for (let i=0;i<=n;i++){
+      const t = i/n;
+      pts.push({ x: xa + (xb-xa)*t, y: ya + (yb-ya)*t });
+    }
+  }
+  trecho(-40, WORLD_H*0.22, WORLD_W+40, WORLD_H*0.22);
+  trecho(-40, WORLD_H*0.78, WORLD_W+40, WORLD_H*0.78);
+  trecho(WORLD_W*0.24, -40, WORLD_W*0.24, WORLD_H+40);
+  trecho(WORLD_W*0.76, -40, WORLD_W*0.76, WORLD_H+40);
+  trecho(WORLD_W*0.24, WORLD_H*0.50, WORLD_W*0.76, WORLD_H*0.50);
+  for (const p of pts){
+    let agua = false;
+    for (const l of lakes) if (Math.hypot((p.x-l.x)/(l.rx+8), (p.y-l.y)/(l.ry+8)) < 1) { agua = true; break; }
+    if (agua) continue;
+    estradas.push({ x:p.x, y:p.y, r: LARG/2, pedra: rnd() < 0.10 });
+  }
+  const pedras = [];
+  for (const e of estradas){
+    if (!e.pedra) continue;
+    const a = rnd()*Math.PI*2;
+    pedras.push({ x: e.x + Math.cos(a)*(e.r+4), y: e.y + Math.sin(a)*(e.r+4), s: 1.6 + rnd()*2 });
+  }
+  estradas.pedras = pedras;
+}
+
+function drawTerreno(t){
+  const tons = [['#c4ae85','#b39a70'], ['#cbb68f','#b9a077'], ['#bda880','#ac9570']];
+  const par = tons[(Math.floor(t.x/40) + Math.floor(t.y/40)) % 3];
+  ctx.fillStyle = par[0];
+  ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, 7); ctx.fill();
+  ctx.fillStyle = par[1];
+  ctx.beginPath(); ctx.arc(t.x - t.r*0.2, t.y + t.r*0.18, t.r*0.7, 0, 7); ctx.fill();
+}
+
+function drawPedrasCaminho(){
+  for (const p of estradas.pedras){
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + p.s*0.5, p.s*1.1, p.s*0.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#9d9d96';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, p.s, p.s*0.72, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c4c4bd';
+    ctx.beginPath(); ctx.ellipse(p.x - p.s*0.2, p.y - p.s*0.2, p.s*0.5, p.s*0.36, 0, 0, 7); ctx.fill();
+  }
+}
+
 for (let i=trees.length-1;i>=0;i--) if (inLake(trees[i].x, trees[i].y)) trees.splice(i,1);
 for (const h of people) if (inLake(h.x,h.y)) { h.x += 90; h.y += 90; }
 for (const a of animals) if (inLake(a.x,a.y)) { a.x += 90; a.y += 70; }
